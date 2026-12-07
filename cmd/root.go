@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/jackchuka/gh-dep/internal/config"
 	"github.com/jackchuka/gh-dep/internal/github"
 	"github.com/jackchuka/gh-dep/internal/tui"
@@ -85,7 +85,7 @@ func runRoot(cmd *cobra.Command, args []string) error {
 	// Launch TUI
 	model := tui.NewModel(allPRs, rootMergeMethod, rootRequireCheck, mode, searchParams, cfg.GetPatterns())
 
-	p := tea.NewProgram(model, tea.WithAltScreen())
+	p := tea.NewProgram(model)
 	if _, err := p.Run(); err != nil {
 		return fmt.Errorf("failed to run TUI: %w", err)
 	}

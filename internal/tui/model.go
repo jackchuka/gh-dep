@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/jackchuka/gh-dep/internal/github"
 	"github.com/jackchuka/gh-dep/internal/parser"
 	"github.com/jackchuka/gh-dep/internal/types"
@@ -102,7 +102,7 @@ var keys = keyMap{
 		key.WithHelp("↓/j", "move down"),
 	),
 	Select: key.NewBinding(
-		key.WithKeys(" ", "enter"),
+		key.WithKeys("space", "enter"),
 		key.WithHelp("space/enter", "toggle selection"),
 	),
 	SelectAll: key.NewBinding(
@@ -215,6 +215,10 @@ func NewModel(prs []types.PR, mergeMethod string, requireChecks bool, mode Execu
 	ti := textinput.New()
 	ti.Placeholder = "Search PRs..."
 	ti.CharLimit = 100
+	styles := ti.Styles()
+	styles.Focused.Prompt = lipgloss.NewStyle()
+	styles.Cursor.Color = nil
+	ti.SetStyles(styles)
 
 	m := &Model{
 		prs:            prs,
@@ -252,7 +256,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.PasteMsg:
+		if m.searching {
+			var cmd tea.Cmd
+			m.searchInput, cmd = m.searchInput.Update(msg)
+			return m, cmd
+		}
+		return m, nil
+
+	case tea.KeyPressMsg:
 		if m.view == ViewHelp {
 			if msg.String() == "?" || msg.String() == "q" || msg.String() == "esc" {
 				m.view = ViewList
@@ -419,17 +431,21 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) View() string {
+func (m *Model) View() tea.View {
+	var content string
 	switch m.view {
 	case ViewHelp:
-		return m.renderHelp()
+		content = m.renderHelp()
 	case ViewExecuting:
-		return m.renderExecuting()
+		content = m.renderExecuting()
 	case ViewComplete:
-		return m.renderComplete()
+		content = m.renderComplete()
 	default:
-		return m.renderList()
+		content = m.renderList()
 	}
+	v := tea.NewView(content)
+	v.AltScreen = true
+	return v
 }
 
 func (m *Model) renderList() string {
